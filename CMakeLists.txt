@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.14)
+project(kv-rpc LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+include_directories(${PROJECT_SOURCE_DIR}/include)
+
+#先编译一个空的main
+add_executable(test_main tests/test_main.cpp
+)
+add_executable(
+       test_buffer tests/test_buffer.cpp
+)
+add_executable(
+        test_kv_store tests/test_kv_store.cpp
+)
+add_executable(
+        server src/server.cpp
+)
+add_executable(
+        client src/client.cpp
+)
