@@ -5,7 +5,7 @@
 #ifndef KV_RPC_KV_STORE_H
 #define KV_RPC_KV_STORE_H
 
-#endif //KV_RPC_KV_STORE_H
+
 #include <unordered_map>
 #include <shared_mutex>
 #include <mutex>
@@ -35,3 +35,4 @@ public:
         return data_.size();
     }
 };
+#endif //KV_RPC_KV_STORE_H

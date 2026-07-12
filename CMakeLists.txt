@@ -18,3 +18,6 @@ add_executable(
 add_executable(
         client src/client.cpp
 )
+add_executable(
+        test_lru_cache tests/test_lru_cache.cpp
+)
