@@ -83,7 +83,7 @@ int main() {
                 Header hdr;
                 buf.Peek(&hdr,sizeof(Header));
                 //检查消息是否收全了
-                size_t total_len=sizeof(Header)+hdr.payload_length;
+                size_t total_len=sizeof(Header)+hdr.payload_length+4;//有了四字节的CRC
                 if (buf.ReadableBytes()<total_len) {
                     break;//数据不够，等下次recv
                 }

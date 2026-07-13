@@ -75,7 +75,7 @@ int main() {
     while (recv_buf.ReadableBytes()>=kHeaderSize) {
         Header hdr;
         recv_buf.Peek(&hdr,sizeof(Header));
-        size_t total_len=sizeof(Header)+hdr.payload_length;
+        size_t total_len=sizeof(Header)+hdr.payload_length+4;
         if (recv_buf.ReadableBytes()<total_len) {
             break;
         }

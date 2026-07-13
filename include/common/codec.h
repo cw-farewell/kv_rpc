@@ -11,7 +11,7 @@
 #include <stdexcept>
 #include <utility>
 #include <string>
-
+#include <zlib.h>
 #include "message.h"
 //消息类型敞亮
 constexpr uint8_t kMsgPut=0x01;//写请求
@@ -22,9 +22,14 @@ constexpr uint8_t kMsgResponse=0x04;//响应
 inline void Encode(const Message& msg,Buffer& buf) {
     //第一步：写入固定的12字节Header
     buf.Write(&msg.header,sizeof(Header));
+    uint32_t c=crc32(0L,Z_NULL,0);//初始值
+    //算Header
+    c=crc32(c,&msg.header,sizeof(Header));//喂Header
+    c=crc32(c,msg.payload.data(),msg.payload.size());
     //第二步：写入变长的payload
     if (!msg.payload.empty())
     buf.Write(msg.payload.data(),msg.payload.size());
+    buf.Write(&c,sizeof(c));//传地址进去
 }
 inline Message Decode(Buffer& buf) {
     //第一步：检查是否有足够的数据读Header
@@ -49,6 +54,19 @@ inline Message Decode(Buffer& buf) {
         }
         payload.resize(hdr.payload_length);
         buf.Read(payload.data(),hdr.payload_length);
+    }
+    if (buf.ReadableBytes()<4) {
+        throw std::runtime_error("数据不完整，缺少CRC");
+    }
+    uint32_t received_crc;
+    buf.Read(&received_crc,4);
+    //重新校验
+    uint32_t computed=crc32(0L,Z_NULL,0);
+    computed=crc32(computed,reinterpret_cast<const unsigned char*>(&hdr),sizeof(Header));
+    computed=crc32(computed,reinterpret_cast<const unsigned char*>(payload.data()),payload.size());
+    //比对
+    if (computed!=received_crc) {
+        throw std::runtime_error("CRC校验失败!数据损坏");
     }
     return Message{hdr,std::move(payload)};
 }
