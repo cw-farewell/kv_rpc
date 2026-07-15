@@ -5,8 +5,10 @@
 #include <cassert>
 #include <iostream>
 
+#include "../include/common/buffer.h"
+
 int main() {
-    Buffer buf;
+    Kv_rpc::Buffer buf;
     //测试一:写入和读取
     buf.Write("hello",5);
     assert(buf.ReadableBytes()==5);

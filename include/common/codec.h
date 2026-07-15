@@ -12,26 +12,27 @@
 #include <utility>
 #include <string>
 #include <zlib.h>
-#include "message.h"
+
+
 //消息类型敞亮
 constexpr uint8_t kMsgPut=0x01;//写请求
 constexpr uint8_t kMsgGet=0x02;//读请求
 constexpr uint8_t kMsgDelete=0x03;//删请求
 constexpr uint8_t kMsgResponse=0x04;//响应
 //Encode Message->Buffer
-inline void Encode(const Message& msg,Buffer& buf) {
+inline void Encode(const Message& msg,Kv_rpc::Buffer& buf) {
     //第一步：写入固定的12字节Header
     buf.Write(&msg.header,sizeof(Header));
     uint32_t c=crc32(0L,Z_NULL,0);//初始值
     //算Header
-    c=crc32(c,&msg.header,sizeof(Header));//喂Header
-    c=crc32(c,msg.payload.data(),msg.payload.size());
+    c=crc32(c,reinterpret_cast<const unsigned char*>(&msg.header),sizeof(Header));//喂Header
+    c=crc32(c,reinterpret_cast<const unsigned char*>(msg.payload.data()),msg.payload.size());
     //第二步：写入变长的payload
     if (!msg.payload.empty())
     buf.Write(msg.payload.data(),msg.payload.size());
     buf.Write(&c,sizeof(c));//传地址进去
 }
-inline Message Decode(Buffer& buf) {
+inline Message Decode(Kv_rpc::Buffer& buf) {
     //第一步：检查是否有足够的数据读Header
     if (buf.ReadableBytes()<sizeof(Header)) {
         throw std::runtime_error("Decode:not enough data for header");

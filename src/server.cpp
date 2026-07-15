@@ -7,6 +7,8 @@
 #include <unistd.h>
 #include <iostream>
 #include <cstring>
+
+#include "../include/common/buffer.h"
 #include "common/buffer.h"
 #include "common/codec.h"
 #include "common/kv_store.h"
@@ -61,7 +63,7 @@ int main() {
         int client_port=ntohs(client_addr.sin_port);
         std::cout<<"Client connected:"<<client_ip<<":"<<client_port<<std::endl;
         //第五步：从client_fd中读取请求并处理
-        Buffer buf;
+        Kv_rpc::Buffer buf;
         char recv_buf[4096];
         while (true) {
             //从客户端读取数据
@@ -127,7 +129,7 @@ int main() {
                 }
                 //构造响应，编码，发送
                 Message resp=MakeResponse(msg.header.request_id,response_payload);
-                Buffer send_buf;
+                Kv_rpc::Buffer send_buf;
                 Encode(resp,send_buf);
                 // send 可能只发出部分数据，用循环保证全部发出
                 // （send_buf 的数据在 vector 中，用 &data[0] 取首地址）
@@ -135,7 +137,9 @@ int main() {
                 //send 循环：确保所有字节都发出
                 size_t sent=0;
                 size_t total=send_buf.ReadableBytes();
-                const char* p=send_buf.Data();
+                std::vector<char> tmp(total);
+                send_buf.Peek(tmp.data(),total);
+                const char* p=tmp.data();
                 while (sent<total) {
                     ssize_t ret=send(client_fd,p+sent,total-sent,0);
                     if (ret<0) {

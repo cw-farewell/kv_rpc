@@ -9,7 +9,7 @@
 #include<cstring>
 
 
-
+#include "../include/common/buffer.h"
 #include "common/buffer.h"
 #include "common/codec.h"
 #include "common/message.h"
@@ -42,11 +42,13 @@ int main() {
     {
         std::string payload =EncodeKeyValue("name","zhangsan");
         Message req=MakeRequest(kMsgPut,1,payload);
-        Buffer send_buf;
+        Kv_rpc::Buffer send_buf;
         Encode(req,send_buf);
         size_t sent=0;
         size_t total=send_buf.ReadableBytes();
-        const char* p=send_buf.Data();
+        std::vector<char> tmp(total);
+        send_buf.Peek(tmp.data(),total);
+        const char* p=tmp.data();
         while (sent<total) {
             ssize_t ret=send(sock,p+sent,total-sent,0);
             if (ret<0) {
@@ -60,7 +62,7 @@ int main() {
 
     }
     //4.接受响应
-    Buffer recv_buf;
+    Kv_rpc::Buffer recv_buf;
     char tmp[4096];
     {
         ssize_t n=recv(sock,tmp,sizeof(tmp),0);
