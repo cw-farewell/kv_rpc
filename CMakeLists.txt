@@ -21,8 +21,12 @@ add_executable(
 add_executable(
         test_lru_cache tests/test_lru_cache.cpp
 )
+add_executable(
+        test_client tests/test_client.cpp
+)
 #找到zlib
 find_package(ZLIB REQUIRED)
 #将两个目标链接上
 target_link_libraries(server PRIVATE ZLIB::ZLIB)
 target_link_libraries(client PRIVATE ZLIB::ZLIB)
+target_link_libraries(test_client PRIVATE ZLIB::ZLIB)
