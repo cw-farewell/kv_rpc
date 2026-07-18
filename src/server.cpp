@@ -7,12 +7,13 @@
 #include <unistd.h>
 #include <iostream>
 #include <cstring>
+#include <thread>
 
-#include "../include/common/buffer.h"
 #include "common/buffer.h"
 #include "common/codec.h"
-#include "common/kv_store.h"
 #include "common/message.h"
+#include "common/lru_cache.h"
+void HandleClient(int client_fd,LRUCache& store);
 int main() {
     std::cout << "KV-RPC Server starting..." << std::endl;
 
@@ -47,7 +48,7 @@ int main() {
     std::cout<<"Listening on port 8080..."<<std::endl;
     //第四步:accept()--接受客户端连接，进入时间循环
     std::cout<<"Waiting for clients..."<<std::endl;
-    kv_store store;
+    LRUCache store;
     while (true) {
         //accept:从全连接队列中取出一个客户端
         struct sockaddr_in client_addr;
@@ -62,7 +63,106 @@ int main() {
         inet_ntop(AF_INET,&client_addr.sin_addr,client_ip,sizeof(client_ip));
         int client_port=ntohs(client_addr.sin_port);
         std::cout<<"Client connected:"<<client_ip<<":"<<client_port<<std::endl;
-        //第五步：从client_fd中读取请求并处理
+       // HandleClient(client_fd,store);
+        std::thread(HandleClient,client_fd,std::ref(store)).detach();
+        //     //第五步：从client_fd中读取请求并处理
+        //     Kv_rpc::Buffer buf;
+        //     char recv_buf[4096];
+        //     while (true) {
+        //         //从客户端读取数据
+        //         ssize_t n=recv(client_fd,recv_buf,sizeof(recv_buf),0);
+        //         if (n<0) {
+        //             std::cerr<<"recv():error:"<<strerror(errno)<<std::endl;
+        //             break;
+        //         }
+        //         if (n==0) {
+        //             //recv返回0=客户端正常关闭连接(发了Fin)
+        //             std::cout<<"Client closed connection"<<std::endl;
+        //             break;
+        //         }
+        //         //把收到的字节写入Buffer(攒流组包）
+        //         buf.Write(recv_buf,n);
+        //         //循环解码:Buffer里可能有多条完整消息
+        //         while (buf.ReadableBytes()>=kHeaderSize) {
+        //             //Peek header看payload_length,不消耗数据
+        //             Header hdr;
+        //             buf.Peek(&hdr,sizeof(Header));
+        //             //检查消息是否收全了
+        //             size_t total_len=sizeof(Header)+hdr.payload_length+4;//有了四字节的CRC
+        //             if (buf.ReadableBytes()<total_len) {
+        //                 break;//数据不够，等下次recv
+        //             }
+        //             //数据完整，正式解码
+        //             Message msg=Decode(buf);
+        //
+        //             //根据消息类型分发处理
+        //             std::string response_payload;
+        //             switch (msg.header.type) {
+        //                 case kMsgPut: {
+        //                     auto[key,value]=DecodeKeyValue(msg.payload);
+        //                     store.Put(key,value);
+        //                     response_payload="OK";
+        //                     std::cout<<"PUT key="<<key<<"value="<<value<<std::endl;
+        //                     break;
+        //                 }
+        //                 case kMsgGet: {
+        //                     std::string key=DecodeKey(msg.payload);
+        //                     auto result=store.Get(key);
+        //                     if (result.has_value()) {
+        //                         response_payload=*result;
+        //
+        //                     }else {
+        //                         response_payload="NOT_FOUND";
+        //
+        //                     }
+        //                     std::cout<<"GET key="<<key<<"result="<<response_payload<<std::endl;
+        //                     break;
+        //                 }
+        //                 case kMsgDelete: {
+        //                     std::string key=DecodeKey(msg.payload);
+        //                     bool deleted=store.Delete(key);
+        //                     response_payload=deleted?"OK":"NOT_FOUND";
+        //                     std::cout<<"DELETE key="<<key<<"deleted="<<deleted<<std::endl;
+        //                     break;
+        //                 }
+        //                     default:
+        //                     response_payload="UNKNOWN_TYPE";
+        //                     std::cerr<<"Unknown message type:"<<(int)msg.header.type<<std::endl;
+        //                     break;
+        //             }
+        //             //构造响应，编码，发送
+        //             Message resp=MakeResponse(msg.header.request_id,response_payload);
+        //             Kv_rpc::Buffer send_buf;
+        //             Encode(resp,send_buf);
+        //             // send 可能只发出部分数据，用循环保证全部发出
+        //             // （send_buf 的数据在 vector 中，用 &data[0] 取首地址）
+        //             // 注意：我们需要从 vector 中取数据
+        //             //send 循环：确保所有字节都发出
+        //             size_t sent=0;
+        //             size_t total=send_buf.ReadableBytes();
+        //             std::vector<char> tmp(total);
+        //             send_buf.Peek(tmp.data(),total);
+        //             const char* p=tmp.data();
+        //             while (sent<total) {
+        //                 ssize_t ret=send(client_fd,p+sent,total-sent,0);
+        //                 if (ret<0) {
+        //                     std::cerr<<"send() error:"<<strerror(errno)<<std::endl;
+        //                     break;
+        //                 }
+        //                 sent+=ret;
+        //             }
+        //         }
+        //     }
+        //
+        //     close(client_fd);
+        //     std::cout<<"Client disconnected."<<std::endl;
+        // }
+
+    }
+    close(server_fd);
+    return 0;
+}
+    void HandleClient(int client_fd,LRUCache& store) {
         Kv_rpc::Buffer buf;
         char recv_buf[4096];
         while (true) {
@@ -122,7 +222,7 @@ int main() {
                         std::cout<<"DELETE key="<<key<<"deleted="<<deleted<<std::endl;
                         break;
                     }
-                        default:
+                    default:
                         response_payload="UNKNOWN_TYPE";
                         std::cerr<<"Unknown message type:"<<(int)msg.header.type<<std::endl;
                         break;
@@ -153,7 +253,5 @@ int main() {
 
         close(client_fd);
         std::cout<<"Client disconnected."<<std::endl;
+
     }
-    close(server_fd);
-    return 0;
-}
