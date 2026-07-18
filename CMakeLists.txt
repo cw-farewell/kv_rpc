@@ -24,6 +24,9 @@ add_executable(
 add_executable(
         test_client tests/test_client.cpp
 )
+add_executable(
+        test_async_client tests/test_async_client.cpp
+)
 #找到zlib
 find_package(ZLIB REQUIRED)
 #将两个目标链接上
@@ -31,3 +34,4 @@ target_link_libraries(server PRIVATE ZLIB::ZLIB)
 target_link_libraries(client PRIVATE ZLIB::ZLIB)
 target_link_libraries(test_client PRIVATE ZLIB::ZLIB)
 target_link_libraries(server PRIVATE ZLIB::ZLIB pthread)
+target_link_libraries(test_async_client PRIVATE ZLIB::ZLIB pthread)
